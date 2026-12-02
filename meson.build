@@ -56,6 +56,23 @@ if isWindows
 	if cxx.get_define('__MINGW32__') == '1'
 		add_project_arguments('-D__USE_MINGW_ANSI_STDIO', language: 'cpp')
 	endif
+	# Some systems need NTDDI_VERSION defined for Visa or newer to function properly
+	if not cxx.compiles('''
+#define INITGUID
+#include <shlobj.h>
+#include <knownfolders.h>
+int main()
+{
+	SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DONT_UNEXPAND, NULL, NULL);
+	return 0;
+}
+	''')
+		add_project_arguments(
+			'-DNTDDI_VERSION=NTDDI_VISTA',
+			'-D_WIN32_WINNT=_WIN32_WINNT_VISTA',
+			language: 'cpp'
+		)
+	endif
 endif
 
 # Check to see if we're building on something MSVC-like (handles clang-cl as well as MSVC)
@@ -137,6 +154,13 @@ int main(int, char **)
 }
 ''')
 config.set10('HAVE_NEON', haveNEON)
+
+config.set('ALSOFT_FORCE_ALIGN', '')
+if cxx.sizeof('void *') == 4 and haveSSE2
+	if cxx.get_define('_MSC_VER') == ''
+		config.set_quoted('ALSOFT_FORCE_ALIGN', '__attribute__((force_align_arg_pointer))')
+	endif
+endif
 
 if haveSSE2
 	haveSSEIntrinsics = cxx.compiles('''
