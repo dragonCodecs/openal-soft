@@ -879,8 +879,15 @@ install_headers(
 	subdir: 'AL'
 )
 
+if get_option('default_library') == 'static'
+	openALDefines = ['-DAL_LIBTYPE_STATIC']
+else
+	openALDefines = []
+endif
+
 # Define a dependency for subproject usage
 openALDep = declare_dependency(
+	compile_args: openALDefines,
 	link_with: openAL,
 	include_directories: include_directories(
 		'include',
